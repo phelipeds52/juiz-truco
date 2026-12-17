@@ -1,6 +1,27 @@
 # Juiz de truco
 
-App web que olha a mesa pela câmera, reconhece as cartas do baralho espanhol, põe cada carta no lugar do jogador, diz quem ganhou a mão, fala o resultado em português do Brasil e zera a mesa quando ela fica vazia.
+App web que olha a mesa pela câmera, reconhece as cartas do baralho espanhol, diz de quem é a vez, marca as 3 rodadas de cada mão, controla truco/retruco/vale quatro e o placar, e fala tudo em português do Brasil.
+
+Site: https://phelipeds52.github.io/juiz-truco/
+
+## Como ele lê as cartas (modo scanner)
+
+- Só lê quando a mesa para de mexer (mão saiu de cima).
+- Compara com a última imagem e recorta só a área que mudou, lendo esse pedaço em 320 px. Isso é bem mais rápido e mais preciso do que ler a mesa toda.
+- De tempos em tempos lê a mesa toda (416 px) para achar cartas perdidas e saber quando a mesa ficou vazia.
+
+## Regras usadas
+
+- Cada mão tem até 3 rodadas. Quem ganha a rodada começa a próxima; se empardar, começa quem começou a rodada empardada.
+- Ganha a mão quem fizer 2 rodadas. Empate na 1ª: decide a 2ª. Ganhou a 1ª e empatou a 2ª: vale a 1ª. 1 a 1 e empate na 3ª: vale quem ganhou a 1ª. Tudo empatado: ganha o time que é mão.
+- A mão (quem começa a mão) passa para o próximo jogador a cada mão.
+- Truco vale 2, retruco 3, vale quatro 4. Quem corre entrega o valor anterior (1 se ninguém trucou).
+- Envido e flor: lance pelos botões de pontos avulsos no placar.
+
+## Voz
+
+- "Natural": voz Piper pt_BR faber (gratuita, código aberto), gerada no próprio aparelho. Baixa uns 80 MB na primeira vez (do Hugging Face e do próprio site) e depois fica guardada.
+- Enquanto a voz natural baixa, ou se ela falhar, usa a voz do aparelho.
 
 ## Como testar no computador
 

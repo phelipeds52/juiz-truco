@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Juiz de truco</title>
-<meta name="description" content="Coloque o celular num tripé em cima da mesa: o Juiz de truco reconhece as cartas do baralho espanhol, mostra quem ganhou a mão e fala o resultado.">
-<meta name="theme-color" content="#123d24">
+<meta name="description" content="Coloque o celular num tripé em cima da mesa: o Juiz de truco reconhece as cartas do baralho espanhol, marca as rodadas e o placar, diz de quem é a vez e fala o resultado.">
+<meta name="theme-color" content="#0b2817">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,85 +16,97 @@
 </head>
 <body>
 
-<!-- Tela inicial -->
+<!-- ===================== Início ===================== -->
 <main id="home" class="screen">
   <div class="hero">
     <div class="fan" aria-hidden="true">
       <img src="cards/O7.webp" alt=""><img src="cards/E7.webp" alt=""><img src="cards/P1.webp" alt=""><img src="cards/E1.webp" alt="">
     </div>
     <h1>Juiz de truco</h1>
-    <p class="lead">Ponha o celular no tripé, apontado para a mesa. Cada carta jogada aparece no lugar do jogador e o juiz fala quem ganhou.</p>
+    <p class="lead">Celular no tripé, câmera na mesa. O juiz lê as cartas, diz de quem é a vez, marca as rodadas e o placar.</p>
   </div>
 
   <section class="card setup" aria-label="Preparar o jogo">
     <div class="field">
       <span class="label">Jogadores</span>
-      <div class="seg" id="homePlayers" role="radiogroup" aria-label="Número de jogadores">
+      <div class="seg" data-players role="radiogroup" aria-label="Número de jogadores">
         <button role="radio" data-n="2">2</button><button role="radio" data-n="4">4</button><button role="radio" data-n="6">6</button>
       </div>
     </div>
-    <div class="names" id="homeNames"></div>
+    <p class="small">Escreva os nomes na ordem em que jogam (sentido do jogo). O primeiro começa a primeira mão.</p>
+    <div class="names" data-names></div>
+    <div class="field">
+      <span class="label">Jogo até</span>
+      <div class="seg four" data-target role="radiogroup" aria-label="Pontos para ganhar">
+        <button role="radio" data-t="12">12</button><button role="radio" data-t="15">15</button><button role="radio" data-t="24">24</button><button role="radio" data-t="30">30</button>
+      </div>
+    </div>
     <div class="go">
       <button class="btn big gold" id="startCam">Começar com a câmera</button>
       <button class="btn big ghost" id="startManual">Jogar sem câmera</button>
     </div>
-    <p class="hint">Ao começar, o app abre em tela cheia e mantém a tela acesa.</p>
+    <p class="hint">Abre em tela cheia e mantém a tela acesa. Se houver uma partida em andamento, ela continua de onde parou.</p>
   </section>
 
   <section class="howto">
     <h2>Como montar</h2>
     <ol>
-      <li><b>Tripé no alto</b>, câmera traseira olhando a mesa de cima, pegando a mesa inteira.</li>
-      <li><b>Cada um senta de um lado.</b> A carta é de quem está do lado dela. Dá para girar os lugares na tela.</li>
-      <li><b>Joguem normal.</b> O juiz marca as cartas sozinho e, quando a mesa fica vazia, começa a próxima mão.</li>
+      <li><b>Tripé no alto</b>, câmera traseira olhando a mesa de cima.</li>
+      <li><b>Joguem normal.</b> Cada carta nova entra para quem é a vez. Errou? Toque na carta e troque.</li>
+      <li><b>Truco, retruco, correr, envido:</b> use os botões que ficam na lateral da tela.</li>
     </ol>
     <div class="links">
       <button class="btn ghost" id="homeDeck">Ver as cartas e a força</button>
       <button class="btn ghost" id="homeSettings">Ajustes</button>
     </div>
-    <p class="credit">Desenho das cartas: Basquetteur, Wikimedia Commons (CC BY-SA 3.0). Reconhecimento baseado no projeto Card_Detection_Truco, de Mateo Rovere.</p>
+    <p class="credit">Desenho das cartas: Basquetteur, Wikimedia Commons (CC BY-SA 3.0). Reconhecimento baseado no projeto Card_Detection_Truco, de Mateo Rovere. Voz: Piper (pt-BR, faber).</p>
   </section>
 </main>
 
-<!-- Tela de jogo -->
+<!-- ===================== Jogo ===================== -->
 <main id="game" class="screen" hidden>
-  <header class="bar">
-    <button class="icon" id="backBtn" aria-label="Voltar ao início">
-      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="overlay"></canvas>
+  <div class="camoff" id="camOff" hidden>
+    <p id="camOffMsg">Sem câmera.</p>
+    <button class="btn gold" id="camRetry">Ligar a câmera</button>
+  </div>
+  <div class="loading" id="loading" hidden>
+    <p>Carregando o reconhecimento de cartas…</p>
+    <div class="meter"><i id="loadBar"></i></div>
+    <small id="loadTxt">0%</small>
+  </div>
+
+  <!-- barra de cima -->
+  <header class="topbar">
+    <button class="fab sm" id="backBtn" aria-label="Voltar ao início"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="score" id="scoreBtn" aria-label="Abrir placar">
+      <span class="t0"><i></i><b id="sc0">0</b></span><em>×</em><span class="t1"><b id="sc1">0</b><i></i></span>
+      <small id="scoreSub">até 24</small>
     </button>
-    <div class="title"><b>Juiz de truco</b><span id="handInfo">Mão 1</span></div>
-    <div class="tools">
-      <button class="icon" id="pauseBtn" aria-label="Pausar leitura"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
-      <button class="icon" id="rotateBtn" aria-label="Girar os lugares"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
-      <button class="icon" id="fsBtn" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-      <button class="icon" id="gameSettings" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+    <div class="topright">
+      <span class="pill" id="camState">Preparando…</span>
+      <button class="fab sm" id="fsBtn" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="fab sm" id="gameSettings" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
     </div>
   </header>
 
-  <section class="cam" id="camBox" aria-label="Câmera">
-    <video id="video" playsinline muted autoplay></video>
-    <canvas id="overlay"></canvas>
-    <div class="pill" id="camState">Preparando…</div>
-    <div class="camoff" id="camOff" hidden>
-      <p id="camOffMsg">Sem câmera. Toque nos lugares da mesa para escolher as cartas.</p>
-      <button class="btn gold" id="camRetry">Ligar a câmera</button>
-    </div>
-    <div class="loading" id="loading" hidden>
-      <p>Carregando o reconhecimento de cartas…</p>
-      <div class="meter"><i id="loadBar"></i></div>
-      <small id="loadTxt">0%</small>
-    </div>
-  </section>
+  <!-- botões flutuantes -->
+  <nav class="rail" aria-label="Ações do jogo">
+    <button class="fab big truco" id="trucoBtn"><b id="trucoTxt">Truco!</b><small id="valTxt">vale 1</small></button>
+    <button class="fab" id="runBtn" aria-label="Correu"><svg viewBox="0 0 24 24"><path d="M13 4a2 2 0 1 0 0 .1M7 21l3-6 3 2v5M10 15l1-5 4 3h3M6 11l3-2 3 1"/></svg><span>Correu</span></button>
+    <button class="fab" id="pointsBtn" aria-label="Envido e flor"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Pontos</span></button>
+    <button class="fab" id="nextBtn" aria-label="Próxima rodada"><svg viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg><span>Próxima</span></button>
+    <button class="fab" id="pauseBtn" aria-label="Pausar leitura"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><span>Pausar</span></button>
+  </nav>
 
-  <section class="side">
+  <!-- painel de baixo -->
+  <section class="dock" id="dock">
+    <button class="handle" id="dockToggle" aria-label="Mostrar ou esconder a mesa"><i></i></button>
+    <button class="deck" id="deckBtn">Cartas</button>
+    <div class="turn" id="turn" aria-live="polite"></div>
+    <div class="rounds" id="rounds"></div>
     <div class="slots" id="slots"></div>
-    <div class="verdict" id="verdict" aria-live="polite"></div>
-    <div class="row">
-      <button class="btn gold" id="newHand">Nova mão</button>
-      <button class="btn ghost" id="speakBtn">Falar</button>
-      <button class="btn ghost" id="deckBtn">Cartas</button>
-    </div>
-    <div class="history" id="history" aria-label="Últimas mãos"></div>
   </section>
 </main>
 
@@ -107,6 +119,31 @@
   <div id="picker"></div>
 </dialog>
 
+<!-- Placar -->
+<dialog id="scoreDlg" aria-labelledby="scoreTitle">
+  <div class="dhead">
+    <div><h2 id="scoreTitle">Placar</h2><p id="scoreInfo"></p></div>
+    <div class="dbtns"><button class="btn soft" id="closeScore">Fechar</button></div>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="form">
+    <h3>Pontos avulsos (envido, flor, ajuste)</h3>
+    <div class="adj" id="adj"></div>
+    <div class="row2">
+      <button class="btn ghost" id="undoBtn">Desfazer último</button>
+      <button class="btn danger" id="newMatchBtn">Nova partida</button>
+    </div>
+    <h3>Histórico</h3>
+    <ol class="log" id="log"></ol>
+  </div>
+</dialog>
+
+<!-- Correu -->
+<dialog id="runDlg" aria-labelledby="runTitle">
+  <div class="dhead"><div><h2 id="runTitle">Quem correu?</h2><p id="runSub"></p></div><div class="dbtns"><button class="btn soft" id="closeRun">Cancelar</button></div></div>
+  <div class="form choice" id="runChoices"></div>
+</dialog>
+
 <!-- Ajustes -->
 <dialog id="settings" aria-labelledby="setTitle">
   <div class="dhead">
@@ -116,21 +153,43 @@
   <div class="form">
     <div class="field">
       <span class="label">Jogadores</span>
-      <div class="seg" id="setPlayers" role="radiogroup" aria-label="Número de jogadores">
+      <div class="seg" data-players role="radiogroup" aria-label="Número de jogadores">
         <button role="radio" data-n="2">2</button><button role="radio" data-n="4">4</button><button role="radio" data-n="6">6</button>
       </div>
     </div>
-    <div class="names" id="setNames"></div>
-    <label class="field"><span class="label">De quem é a carta</span>
+    <div class="names" data-names></div>
+    <div class="field">
+      <span class="label">Jogo até</span>
+      <div class="seg four" data-target role="radiogroup" aria-label="Pontos para ganhar">
+        <button role="radio" data-t="12">12</button><button role="radio" data-t="15">15</button><button role="radio" data-t="24">24</button><button role="radio" data-t="30">30</button>
+      </div>
+    </div>
+    <label class="field"><span class="label">De quem é a carta nova</span>
       <select id="setMode">
-        <option value="seat">Pelo lado da mesa onde ela cai</option>
-        <option value="order">Pela ordem em que foi jogada</option>
+        <option value="turn">De quem é a vez (recomendado)</option>
+        <option value="seat">Do lado da mesa onde ela cai</option>
       </select>
     </label>
-    <label class="field"><span class="label">Zerar a mesa quando ficar vazia por</span>
-      <select id="setReset">
-        <option value="3">3 segundos</option><option value="5">5 segundos</option><option value="8">8 segundos</option><option value="0">Nunca (só no botão)</option>
+    <label class="field"><span class="label">Voz</span>
+      <select id="setVoiceKind">
+        <option value="natural">Natural (baixa uns 80 MB uma vez)</option>
+        <option value="system">Do aparelho</option>
+        <option value="off">Sem voz</option>
       </select>
+    </label>
+    <p class="small" id="voiceState"></p>
+    <label class="check"><input type="checkbox" id="setSayTurn"> Avisar de quem é a vez</label>
+    <label class="check"><input type="checkbox" id="setSayCards"> Falar cada carta que entra</label>
+    <button class="btn ghost" id="testVoice">Testar a voz</button>
+    <label class="field"><span class="label">Tela</span>
+      <select id="setOrient">
+        <option value="any">Gira sozinha</option>
+        <option value="landscape">Sempre deitada</option>
+        <option value="portrait">Sempre em pé</option>
+      </select>
+    </label>
+    <label class="field"><span class="label">Câmera</span>
+      <select id="setCamera"><option value="">Traseira (padrão)</option></select>
     </label>
     <label class="field"><span class="label">Precisão da leitura</span>
       <select id="setThr">
@@ -139,15 +198,11 @@
         <option value="0.75">Só quando tiver certeza</option>
       </select>
     </label>
-    <label class="field"><span class="label">Câmera</span>
-      <select id="setCamera"><option value="">Traseira (padrão)</option></select>
+    <label class="field"><span class="label">Mesa vazia por quanto tempo para virar a mão</span>
+      <select id="setReset">
+        <option value="2">2 segundos</option><option value="4">4 segundos</option><option value="7">7 segundos</option><option value="0">Só no botão Próxima</option>
+      </select>
     </label>
-    <label class="field"><span class="label">Voz</span>
-      <select id="setVoice"></select>
-    </label>
-    <label class="check"><input type="checkbox" id="setSpeakResult"> Falar quem ganhou</label>
-    <label class="check"><input type="checkbox" id="setSpeakCards"> Falar cada carta que entra</label>
-    <button class="btn ghost" id="testVoice">Testar a voz</button>
   </div>
 </dialog>
 

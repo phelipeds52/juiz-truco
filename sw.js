@@ -1,5 +1,5 @@
 /* Guarda o app no aparelho para abrir rápido e funcionar sem internet */
-const CACHE = 'juiz-truco-v1';
+const CACHE = 'juiz-truco-v2';
 // Cabeçalhos que deixam o reconhecimento usar vários núcleos do processador
 function coi(res) {
   if (!res || res.status === 0 || res.type === 'opaque') return res;
@@ -9,7 +9,7 @@ function coi(res) {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
 const CORE = ['./', 'index.html', 'style.css', 'app.js', 'worker.js', 'manifest.webmanifest',
-  'vendor/ort.min.js', 'vendor/ort-wasm-simd-threaded.mjs', 'vendor/ort-wasm-simd-threaded.wasm',
+  'vendor/ort.min.js', 'vendor/ort.min.mjs', 'tts-worker.js', 'vendor/ort-wasm-simd-threaded.mjs', 'vendor/ort-wasm-simd-threaded.wasm',
   'model/cartas.onnx', 'icons/icon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

@@ -1,8 +1,6 @@
 /* Juiz de truco: roda o modelo de reconhecimento fora da tela principal */
 importScripts('vendor/ort.min.js');
 
-const SIZE = 640;
-const ANCHORS = 8400;
 const CLASSES = 49;
 let session = null;
 
@@ -17,7 +15,7 @@ function iou(a, b) {
   return u > 0 ? inter / u : 0;
 }
 
-function post(o, thr) {
+function post(o, thr, ANCHORS) {
   const cand = [];
   for (let i = 0; i < ANCHORS; i++) {
     let best = 0, cls = -1;
@@ -48,14 +46,14 @@ self.onmessage = async (e) => {
       });
       // aquecimento: a primeira execução é sempre mais lenta
       const t = performance.now();
-      await session.run({ images: new ort.Tensor('float32', new Float32Array(3 * SIZE * SIZE).fill(0.45), [1, 3, SIZE, SIZE]) });
+      await session.run({ images: new ort.Tensor('float32', new Float32Array(3 * 320 * 320).fill(0.45), [1, 3, 320, 320]) });
       self.postMessage({ type: 'ready', warmMs: performance.now() - t, threads: ort.env.wasm.numThreads });
     } else if (m.type === 'run') {
       if (!session) throw new Error('modelo não carregado');
       const t = performance.now();
-      const out = await session.run({ images: new ort.Tensor('float32', m.data, [1, 3, SIZE, SIZE]) });
-      const o = out[session.outputNames[0]].data;
-      self.postMessage({ type: 'result', id: m.id, dets: post(o, m.thr), ms: performance.now() - t });
+      const out = await session.run({ images: new ort.Tensor('float32', m.data, [1, 3, m.size, m.size]) });
+      const res = out[session.outputNames[0]];
+      self.postMessage({ type: 'result', id: m.id, dets: post(res.data, m.thr, res.dims[2]), ms: performance.now() - t, size: m.size });
     }
   } catch (err) {
     self.postMessage({ type: 'error', id: m.id, message: String(err && err.message || err) });
